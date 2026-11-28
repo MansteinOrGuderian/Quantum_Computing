@@ -1,0 +1,107 @@
+% !TeX program = lualatex
+
+\documentclass{article}
+\input{../packages.tex}
+
+\addbibresource{references.bib}
+
+\definecolor{blueviolet}{RGB}{138, 43, 226}
+\definecolor{Periwinkle}{RGB}{0.8, 0.8, 1.0}
+\setlist{nosep,leftmargin=*}
+\titleformat{\section}{\large\bfseries\color{blueviolet}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.0ex plus 0.3ex}{0.5ex}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{0.7ex plus 0.2ex}{0.3ex}
+\setlength{\parskip}{0.25em}
+\setlength{\parindent}{1.25em}
+
+\DeclareMathOperator{\NSD}{gcd}
+\DeclareMathOperator{\dist}{dist}
+
+\begin{document}
+\input{cover.tex}
+
+\makeatletter
+\renewcommand{\tableofcontents}{
+    \clearpage
+    \thispagestyle{empty}
+    \begin{center}
+            \bfseries\Large\MakeUppercase{Зміст}
+    \end{center}
+
+    \addvspace{42pt}
+    \@starttoc{toc}
+}
+\renewcommand{\@pnumwidth}{2em}
+\renewcommand{\@tocrmarg}{3em}
+\makeatother
+
+\tableofcontents
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\newpage
+
+% Clear the header and footer
+\fancyhead{}
+\fancyfoot{}
+% Set the right side of the footer to be the page number
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{
+    \begin{textblock*}{2cm}(20cm,27.3cm) % bottom right corner of A4
+        \small\thepage
+\end{textblock*}
+}
+\pagestyle{fancy}
+
+\theoremstyle{definition}
+\newtheorem{theorem}{Теорема}
+\newtheorem{definition}{Означення}
+\newtheorem*{assumption}{Евристичне припущення}
+
+\renewcommand{\chaptername}{Розділ \No}
+\renewcommand*{\proofname}{Доведення:}
+\newcommand{\Mod}[1]{\ (\mathrm{mod}\ #1)}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ot}{\tilde{O}}
+\newcommand{\Lz}{\mathcal{L}_0}
+\newcommand{\Ld}{\mathcal{L}^{*}}
+\newcommand{\Lc}{\mathcal{L}}
+
+\NewDocumentCommand{\MakeWaveComment}{m}{
+\ifmmode % if math mode, make indent before bigger
+    \hspace{3pt}
+\fi
+\tikz[baseline={(textnode.base)}]{
+    \draw[decorate, decoration={snake, segment length=0.35cm, amplitude=1.5pt}] % Left wave line
+    (0,0) -- ++(0,1.5);
+
+    \node[anchor=base west, inner sep = 0.5pt] (textnode) at (0.15,0.75) {#1}; % Text node
+
+    \draw[decorate, decoration={snake, segment length=0.35cm, amplitude=1.5pt}] % Right wave line
+    ([xshift=0.2cm, yshift=-0.75cm]textnode.east) -- ++(0,1.5);
+}
+\ifmmode % if math mode, make indent after bigger
+    \hspace{3pt}
+\fi
+}
+
+\NewDocumentCommand{\inbuildRef}{mm}{
+    \hyperref[{#1}]{#2}
+}
+
+\newcommand{\RNum}[1]{\uppercase\expandafter{\romannumeral #1\relax}} % exp: \RNum{7} -> VII
+
+\renewcommand*{\mkbibacro}[1]{#1}
+\DeclareFieldFormat{url}{\href{#1}{\mkbibacro{(URL)}}} % compact url-s in references output
+
+\input{regev_analysis.tex}
+
+\newpage
+\selectlanguage{english}
+\printbibliography[heading=bibintoc, title={Список використаних джерел}]
+
+\end{document}
