@@ -1,0 +1,13 @@
+% Slide 7: the heuristic assumption -- a vector of L \ L0 inside the ball of radius T.
+\begin{tikzpicture}[scale=0.85]
+  \fill[Periwinkle!15] (0,0) circle (1.6);
+  \draw[blueviolet, thick, dashed] (0,0) circle (1.6);
+  \node[blueviolet, font=\scriptsize] at (0,1.85) {куля радіуса $T$};
+  \foreach \p in {(0.5,0.3),(-0.7,0.9),(1.1,-0.6),(-0.3,-1.1),(-1.2,-0.2)}
+    \fill[Periwinkle] \p circle (2.2pt);
+  \foreach \p in {(0.2,1.0),(1.0,0.7),(-0.9,-0.8)}
+    \fill[blueviolet] \p circle (2.2pt);
+  \fill[black] (0,0) circle (1.2pt);
+  \node[font=\scriptsize, align=center] at (0,-2.2)
+    {потрібна хоч одна темна точка\\ у кулі (вектор з $\mathcal{L}\setminus\mathcal{L}_0$)};
+\end{tikzpicture}

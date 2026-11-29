@@ -1,0 +1,7 @@
+% Slide 8: Regev's quantum circuit (d registers of q qubits, work register of n qubits).
+\begin{quantikz}[row sep={0.62cm,between origins}, column sep=0.42cm, font=\small]
+\lstick{$\lvert 0\rangle^{\otimes q}$} & \gate{G_R}\slice[style=Periwinkle]{1} & \gate[4]{U_f}\slice[style=Periwinkle]{2} & \gate{\mathrm{QFT}_D}\slice[style=Periwinkle]{3} & \meter{} \rstick{$k_1$}\\
+\lstick{$\vdots$} \setwiretype{n} & \vdots & & \vdots & \\
+\lstick{$\lvert 0\rangle^{\otimes q}$} & \gate{G_R} & & \gate{\mathrm{QFT}_D} & \meter{} \rstick{$k_d$}\\
+\lstick{$\lvert 1\rangle_{n}$} & & & & \rstick{\scriptsize не потрібен}
+\end{quantikz}

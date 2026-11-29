@@ -1,0 +1,20 @@
+% Slide 9: repeated squaring -- log D squarings of the n-bit number e,
+% each followed by a tree of multiplications of small a_i.
+\begin{tikzpicture}[font=\scriptsize, >=Stealth,
+  sq/.style={draw=blueviolet, fill=blueviolet!85, text=white, rounded corners, minimum width=8mm, minimum height=6mm},
+  tr/.style={draw=Periwinkle, fill=Periwinkle!25, isosceles triangle, shape border rotate=90,
+             minimum height=6mm, minimum width=9mm, inner sep=0pt}]
+  \node[draw, rounded corners] (e0) at (0,0) {$e{=}1$};
+  \foreach \k/\x in {1/1.4, 2/2.8, 3/4.4} {
+    \node[sq] (s\k) at (\x,0) {$(\cdot)^2$};
+    \node[tr] (t\k) at (\x,-1.25) {};
+    \draw[->, Periwinkle!80!black] (t\k.apex) -- (s\k.south);
+  }
+  \node at (3.6,0) {$\cdots$};
+  \draw[->] (e0) -- (s1);
+  \draw[->] (s1) -- (s2);
+  \draw[->] (s2) -- (3.3,0);
+  \draw[->] (3.85,0) -- (s3);
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}] (0.9,-1.9) -- (4.9,-1.9)
+    node[midway, below=4pt, align=center] {$\log D=O(\sqrt n)$ кроків;\\ трикутник~--- дерево множень малих $a_i$};
+\end{tikzpicture}

@@ -1,0 +1,13 @@
+% Slide 10b: classical post-processing from d + 4 measurements to a factor.
+\begin{tikzpicture}[font=\scriptsize, >=Stealth,
+  box/.style={draw=blueviolet, rounded corners, fill=Periwinkle!15, minimum height=6mm, inner sep=3pt}]
+  \node[box] (a) {$\mathbf w_1,\dots,\mathbf w_{d+4}$};
+  \node[box, right=5mm of a] (b) {решітка $\mathcal{L}'$ розмірності $2d+4$};
+  \node[box, right=5mm of b] (c) {LLL};
+  \node[box, right=5mm of c] (d) {$\mathbf u\in\mathcal{L}\setminus\mathcal{L}_0$};
+  \node[box, right=5mm of d, fill=blueviolet!85, text=white] (e) {$\gcd(x-1,N)$};
+  \draw[->, thick, blueviolet] (a) -- (b);
+  \draw[->, thick, blueviolet] (b) -- (c);
+  \draw[->, thick, blueviolet] (c) -- (d);
+  \draw[->, thick, blueviolet] (d) -- (e);
+\end{tikzpicture}

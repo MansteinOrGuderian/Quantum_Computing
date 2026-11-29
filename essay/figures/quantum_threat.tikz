@@ -1,0 +1,10 @@
+% Slide 2: what the quantum attack on RSA does.
+\begin{tikzpicture}[font=\small, >=Stealth,
+  box/.style={draw=blueviolet, thick, rounded corners, minimum width=3.3cm, minimum height=7mm}]
+  \node[box, fill=Periwinkle!15] (n) {$N = p\cdot q$\quad ($n$ бітів)};
+  \node[box, fill=blueviolet!85, text=white, minimum height=9mm, below=6mm of n] (q) {квантова схема};
+  \node[box, fill=Periwinkle!15, below=6mm of q] (pq) {$p,\ q$};
+  \draw[->, thick, blueviolet] (n) -- (q);
+  \draw[->, thick, blueviolet] (q) -- (pq);
+  \node[right=1mm of q, align=left, font=\scriptsize] {Шор: $\tilde O(n^2)$\\ Регев: $\tilde O(n^{3/2})$};
+\end{tikzpicture}
