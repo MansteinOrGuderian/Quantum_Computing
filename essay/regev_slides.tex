@@ -1,0 +1,614 @@
+% !TeX program = lualatex
+% ---------------
+% \handoutfalse -- for pympress: with animations and notes
+% \handouttrue  -- no animations and no notes: one page per slide
+\newif\ifhandout
+\handouttrue
+
+\ifhandout
+  \documentclass[handout,aspectratio=169,10pt,xcolor={dvipsnames}]{beamer}
+\else
+  \documentclass[aspectratio=169,10pt,xcolor={dvipsnames}]{beamer}
+\fi
+
+\usepackage{fontspec}
+\usepackage[english,ukrainian]{babel}
+\setmainfont{Times New Roman} % Bookman Old Style
+\setsansfont{Bookman Old Style}
+\setmonofont{Comic Mono}[Scale=0.9]
+
+\ifhandout
+  \setbeameroption{hide notes}
+\else
+  \setbeameroption{show notes on second screen=right}
+\fi
+
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{quantikz2,arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\providecommand{\ket}[1]{\lvert #1\rangle}
+
+\usefonttheme{professionalfonts}
+\useoutertheme[subsection=false]{miniframes}
+\useinnertheme{circles}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{structure}{fg=BlueViolet}
+\setbeamercolor{normal text}{fg=black!88}
+\setbeamercolor{alerted text}{fg=magenta!80!black}
+\setbeamercolor{section in head/foot}{fg=white,bg=BlueViolet}
+\setbeamercolor{frametitle}{fg=BlueViolet,bg=Periwinkle!14}
+\setbeamercolor{title}{fg=BlueViolet}
+\setbeamercolor{subtitle}{fg=BlueViolet!70!black}
+\setbeamercolor{block title}{fg=white,bg=BlueViolet!85}
+\setbeamercolor{block body}{bg=Periwinkle!12}
+\setbeamercolor{block title alerted}{fg=white,bg=Periwinkle}
+\setbeamercolor{block body alerted}{bg=Periwinkle!12}
+\setbeamercolor{block title example}{fg=BlueViolet,bg=Periwinkle!35}
+\setbeamercolor{block body example}{bg=Periwinkle!10}
+\setbeamercolor{author in head/foot}{fg=BlueViolet,bg=Periwinkle!18}
+\setbeamercolor{page number in head/foot}{fg=BlueViolet,bg=Periwinkle!18}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{note page}[plain]
+\setbeamerfont{note page}{size=\footnotesize}
+\setbeamertemplate{caption}{\centering\scriptsize\insertcaption\par}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.0ex,dp=1.2ex,leftskip=1em]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=.78\paperwidth,ht=2.5ex,dp=1ex,left,leftskip=1em]{author in head/foot}%
+    \insertshortauthor\ \textperiodcentered\ \insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.22\paperwidth,ht=2.5ex,dp=1ex,right,rightskip=1em]{page number in head/foot}%
+    \insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}}}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ot}{\tilde{O}}
+\newcommand{\Lc}{\mathcal{L}}
+\newcommand{\Lz}{\mathcal{L}_0}
+\newcommand{\Ld}{\mathcal{L}^{*}}
+\DeclareMathOperator{\NSD}{gcd}
+\definecolor{blueviolet}{RGB}{138, 43, 226}
+\definecolor{Periwinkle}{RGB}{0.8, 0.8, 1.0}
+\newcommand{\source}[1]{{\scriptsize\color{Periwinkle!75!black}[#1]}}
+
+\title{Алгоритм факторизації цілих чисел Регева}
+\subtitle{Дослідження актуальних задач квантових обчислень\\та квантової криптографії}
+\author[]{Олексій Юрчук, ФІ-52мн}
+\institute{Кафедра математичних методів криптографічного захисту інформації}
+\date{02.12.2026}
+\titlegraphic{\small Основна стаття: O.~Regev, \emph{An Efficient Quantum Factoring Algorithm}, J.~ACM, 2025~\source{1}}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\section[Мотивація]{Мотивація і постановка задачі}
+
+\begin{frame}{Навіщо шукати множники: RSA і квантова загроза}
+  \begin{columns}[T]
+    \column{0.56\textwidth}
+    \begin{itemize}
+      \item RSA: відкритий ключ $N=p\cdot q$; знайти секретний ключ $\Leftrightarrow$ розкласти $N$~\source{3}
+      \item Класичні алгоритми~-- лише субекспоненційні
+      \item Шор (1994): поліноміальний час, схема з $\Ot(n^2)$ гейтів~\source{2}
+            \pause
+      \item Кожен гейт~-- шанс на помилку $\Rightarrow$ \alert{менше гейтів~-- реальніша атака}
+      \item \textbf{Мета Регева:} асимптотично зменшити розмір схеми~\source{1}
+    \end{itemize}
+    \pause
+    \column{0.42\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/quantum_threat.tikz}
+      \end{minipage}
+    \end{figure}
+  \end{columns}
+  \begin{block}{Суміжні галузі}
+    теорія чисел \textperiodcentered{} геометрія чисел (решітки) \textperiodcentered{} квантові обчислення
+    \textperiodcentered{} постквантова криптографія
+  \end{block}
+\end{frame}
+
+\begin{frame}{Постановка задачі та хронологія}
+  \begin{block}{Задача факторизації}
+    Дано складене $n$-бітове $N<2^n$ (непарне, не степінь простого).
+    Знайти $d$: $1<d<N$, $d\mid N$.
+    \textbf{Міра складності:} кількість гейтів квантової схеми $\times$ кількість запусків
+    + класичний поліноміальний час.
+  \end{block}
+  \vspace{1mm}
+  \centering
+  \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[font=\scriptsize,>=Stealth,
+        ev/.style={circle,fill=BlueViolet,inner sep=1.6pt},
+        lab/.style={align=center,text width=1.95cm}]
+      \draw[->,very thick,Periwinkle] (-0.2,0)--(13.5,0);
+      \foreach \x/\y/\t/\pos [count=\i] in
+      {0.4/1801/{Гаусс: розклад на множники~-- одна з найважливіших задач арифметики}/above,
+      2.15/1977/{RSA: безпека тримається на складності факторизації~\source{3}}/below,
+      3.9/1982/{LLL: зведення базису решітки~\source{4}}/above,
+      5.65/1994/{Шор: поліноміальний квантовий алгоритм~\source{2}}/below,
+      7.4/2001/{Зайферт: більше запусків, менша схема (виграш у сталу кількість разів)}/above,
+      9.15/2023/{\textbf{Регев:} $\Ot(n^{3/2})$ гейтів~\source{1}}/below,
+      10.9/{2023--24}/{пам'ять і шум~\source{5}, DLP~\source{6}, доведення~\source{7}}/above,
+      12.65/2025/{оцінки для RSA-2048~\source{10}, оптимізації~\source{11}, експеримент~\source{12}}/below}
+      { \uncover<\i->{\node[ev] at (\x,0) {};
+        \node[lab,\pos=2mm] at (\x,0) {\textbf{\y}\\ \t};} }
+    \end{tikzpicture}}
+\end{frame}
+
+\section[Теорія]{Теорія: алгоритм, теореми, оцінки}
+
+\begin{frame}{Ключові терміни}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Решітка} $\Lc=\{\sum c_i\mathbf v_i: c_i\in\Z\}$;\\
+            $\det\Lc$~-- об'єм комірки
+      \item<2-> \textbf{Дуальна решітка}\\
+            $\Ld=\{\mathbf v:\ \langle\mathbf v,\mathbf z\rangle\in\Z\ \ \forall\mathbf z\in\Lc\}$\\
+            приклад: $\Lc=r\Z\ \Rightarrow\ \Ld=\tfrac1r\Z$ (піки Шора)
+      \item<3-> \textbf{Нетривіальний корінь з 1}:\\
+            $x^2\equiv1,\ x\not\equiv\pm1 \pmod N$
+    \end{itemize}
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item<4-> \textbf{Дискретний гаусів стан}\\
+            $\sum_{\mathbf z}\rho_R(\mathbf z)\ket{\mathbf z},\quad \rho_R(\mathbf z)=e^{-\pi\|\mathbf z\|^2/R^2}$
+      \item<5-> \textbf{QFT} над $\Z_D$: $\ket{x}\mapsto\frac{1}{\sqrt D}\sum_k e^{2\pi i xk/D}\ket{k}$
+      \item<6-> \textbf{LLL}: за поліноміальний час дає вектор, довший за найкоротший щонайбільше в $2^{O(d)}$ разів~\source{4}
+      \item<7-> $\Ot(f)$~-- $O(f)$ без множників $\mathrm{poly}(\log n)$
+    \end{itemize}
+  \end{columns}
+  \vspace{2mm}
+  \uncover<7->{\centering\small $n$~-- кількість бітів $N$;\ \ $d$~-- розмірність;\ \ $D=2^q$~-- розмір регістра;\ \ $R$~-- радіус гаусіана\par}
+\end{frame}
+
+
+\begin{frame}{Від Шора до "багатовимірного Шора"{}}
+  \centering
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}l>{\centering\arraybackslash}p{4.3cm}>{\centering\arraybackslash}p{4.9cm}@{}}
+    \toprule
+                     & \textbf{Шор}~\source{2} & \textbf{Регев}~\source{1}                                    \\
+    \midrule
+    функція          & $a^{x}\bmod N$          & $\prod\limits_{i=1}^{d} a_i^{z_i}\bmod N,\ \ a_i=b_i^2$ малі \\
+    \pause
+    "період"{}       & число $r$               & решітка $\Lc\subset\Z^d$                                     \\
+    \pause
+    вимірювання дає  & $\approx k/r$           & $\approx$ точку $\Ld/\Z^d$                                   \\
+    \pause
+    показник         & $\approx2n$ бітів       & $d\approx\sqrt n$ показників по $O(\sqrt n)$ бітів           \\
+    \pause
+    класична частина & ланцюгові дроби         & LLL на решітці розмірності $2d+4$                            \\
+    \bottomrule
+  \end{tabular}
+  \vspace{1mm}
+  \pause
+  \begin{exampleblock}{Ключова ідея}
+    Множень великих чисел~-- лише $O(\sqrt n)$ піднесень до квадрата; решта~-- множення \alert{малих} $a_i$.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Звідки береться множник: решітки $\Lc$ і $\Lz$}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \[
+      \Lc=\Bigl\{\mathbf z:\ \prod_i a_i^{z_i}\equiv1\Bigr\},\quad
+      \Lz=\Bigl\{\mathbf z:\ \prod_i b_i^{z_i}\equiv\pm1\Bigr\}
+    \]
+    \vspace{-2mm}
+    {\centering\small де $a_i=b_i^2\bmod N$; усі рівності~--- за модулем $N$\par}
+    \pause
+    \begin{block}{Теорема (корінь $\Rightarrow$ множник)}
+      $\mathbf z\in\Lc\setminus\Lz\ \Rightarrow\ x=\prod b_i^{z_i}$:\ \ $x^2\equiv1,\ x\not\equiv\pm1$\\[0.5ex]
+      $N\mid(x-1)(x+1)$, але не ділить жоден із множників\\[0.5ex]
+      $\Rightarrow\ \NSD(x-1,N)$~-- нетривіальний дільник
+    \end{block}
+    \pause
+    \textbf{Приклад} $N=35$, $b=(2,3)$, $a=(4,9)$:\\
+    $9\equiv4^5\Rightarrow\ \Lc=\{z_1+5z_2\equiv0 \!\!\pmod 6\}$, $\det\Lc=6$\\
+    $\mathbf z=(1,1)$: $x=6$, $6^2=36\equiv1$, $\NSD(5,35)=5$\\
+    $\mathbf z=(6,0)$: $x=29$, $\NSD(28,35)=7$
+    \column{0.43\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/lattice_n35.tikz}
+      \end{minipage}
+    \end{figure}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Припущення та гіпотези}
+  \begin{columns}[T]
+    \column{0.6\textwidth}
+    \begin{itemize}
+      \item \textbf{Доведено (Мінковський):} у $\Lc$ є ненульовий вектор довжини $\le\sqrt d\,2^{n/d}$
+            \pause
+      \item \textbf{Евристичне припущення Регева:}
+            \[
+              \exists\,\mathbf z\in\Lc\setminus\Lz:\ \ \|\mathbf z\|\le T=\exp\bigl(O(n/d)\bigr)
+            \]
+            \vspace{-3mm}
+      \item очікується, що щонайменше половина векторів $\Lc$ лежить поза $\Lz$~\source{1}
+            \pause
+      \item За GRH (Шпарлінський): є вектор із координатами 0 і 1, але лише при $d=\Ot(n^2)$~-- цього замало~\source{1}
+      \item Пілатт (2024): \alert{доведено} для варіанту з випадковими, дещо більшими $b_i$~\source{7}
+      \item Екере–Гертнер: для DLP потрібне трохи сильніше припущення~\source{6}
+    \end{itemize}
+    \column{0.38\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/assumption_ball.tikz}
+      \end{minipage}
+    \end{figure}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Квантова схема Регева}
+  \begin{figure}[!ht]
+    \centering
+    \begin{minipage}{0.95\linewidth}
+      \centering
+      \input{figures/regev_circuit.tikz}
+    \end{minipage}
+  \end{figure}
+  \vspace{-2mm}
+  \begin{block}{\only<beamer:1| handout:0>{Крок 1. Гаусів стан}\only<beamer:2| handout:0>{Крок 2. Обчислення в суперпозиції}\only<beamer:3| handout:0>{Крок 3. QFT і вимірювання}\only<beamer:4| handout:0>{Крок 4. Повторити}\only<beamer:0| handout:1>{Кроки схеми}}
+    \only<beamer:1| handout:0>{$\sum_{\mathbf z}\rho_R(\mathbf z)\ket{\mathbf z}$, \ $\mathbf z\in\{-D/2,\dots,D/2-1\}^d$;\
+      повороти лише для $O(\log d)$ старших кубітів, решта~-- гейти Адамара}%
+    \only<beamer:2| handout:0>{$U_f:\ \ket{\mathbf z}\ket{e}\mapsto\ket{\mathbf z}\ket{e\cdot\prod_i a_i^{z_i}\bmod N}$;\quad
+    регістр $e$ далі не потрібен $\Rightarrow$ Gauss comb на зсунутій копії $\Lc$}%
+    \only<beamer:3| handout:0>{QFT на кожному регістрі; $\mathbf w=\mathbf k/D$ лежить біля випадкової точки
+      $\mathbf v\in\Ld/\Z^d$:\ \ $\mathrm{dist}(\mathbf w,\mathbf v)\le\sqrt d/(\sqrt2R)$ з імовірністю $1-O(2^{-d})$}%
+    \only<beamer:4| handout:0>{Схему запускають незалежно $d+4=\sqrt n+4$ разів $\Rightarrow$ точки $\mathbf w_1,\dots,\mathbf w_{d+4}$
+      для класичної постобробки}%
+    \only<beamer:0| handout:1>{\small
+    1) гаусів стан $\sum_{\mathbf z}\rho_R(\mathbf z)\ket{\mathbf z}$;\quad
+    2) $U_f:\ \ket{\mathbf z}\ket{e}\mapsto\ket{\mathbf z}\ket{e\cdot\prod_i a_i^{z_i}\bmod N}$;\\
+    3) QFT і вимірювання: $\mathbf w=\mathbf k/D$ біля точки $\Ld/\Z^d$;\quad
+    4) повторити $d+4$ разів}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Чому схема менша: $O(n^{3/2}\log n)$ гейтів}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \textbf{Повторне піднесення до квадрата} (біти показників~-- від старшого):
+    \[
+      e\ \leftarrow\ e^{2}\cdot\prod_{i:\ z_{ij}=1} a_i \pmod N
+    \]
+    \pause
+    \vspace{-2mm}
+    \begin{itemize}\small
+      \item добуток малих $a_i$~-- бінарним деревом: $O(d\log^3 d)$
+      \item квадрат $n$-бітового $e$: $O(n\log n)$; таких кроків лише $\log D$
+    \end{itemize}
+    \pause
+    \[
+      \begin{aligned}
+        & O\bigl(\log D\,(d\log^3 d+n\log n)\bigr)        \\
+        & \quad=O(n^{3/2}\log n)\ \ \text{при } d=\sqrt n
+      \end{aligned}
+    \]
+    \pause
+    \small\textbf{Шор:} $\approx2n$ множень по $O(n\log n)$ $\Rightarrow$ $\Ot(n^2)$.
+    Виграш $\approx\sqrt n$: для $n=2048$ це $\approx45$ разів \emph{без урахування сталих множників}.
+    \column{0.46\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/repeated_squaring.tikz}
+      \end{minipage}
+    \end{figure}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Що дає один запуск схеми}
+  \begin{figure}[!ht]
+    \centering
+    \begin{minipage}{0.95\linewidth}
+      \centering
+      \input{figures/comb_1d.tikz}
+    \end{minipage}
+    \caption{Випадок $d=1$ (по суті, Шор): $N=35$, $a=4$, період 6. Власний розрахунок.}
+  \end{figure}
+  \vspace{-1mm}
+  \pause
+  \begin{block}{Розподіл виміряної точки $\mathbf w=\mathbf k/D$ (розд.~3 і дод.~A)}
+    \[
+      Q(\mathbf w)=\frac{1}{\det\Lc}\sum_{\mathbf v\in\Ld/\Z^d} Q_{\mathbf v}(\mathbf w),\qquad
+      Q_{\mathbf v}(\mathbf w)\propto\sum_{\mathbf z\in\Z^d} e^{-2\pi R^2\|\mathbf v-\mathbf w+\mathbf z\|^2}
+    \]
+    \small Суміш гаусових піків ширини $\sim1/R$ у точках $\Ld/\Z^d$; справжній розподіл
+    відрізняється від $Q$ на $O(2^{-d})$ за статистичною відстанню (для точних кроків)~\source{1}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Класична постобробка: решітка $\Lc'$ і LLL}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Решітка $\Lc'$} (лема 4.4~\source{1}), $m=d+4$:
+    \[
+      B=\begin{pmatrix} I_d & 0\\ S\,\mathbf w_1 & \\ \vdots & S\,I_m\\ S\,\mathbf w_m & \end{pmatrix},\quad S\approx\frac{\sqrt2R}{\sqrt d}
+    \]
+    \small вектор з $\Lc'$ для $\mathbf u\in\Z^d$ має довжину $\sqrt{\|\mathbf u\|^2+S^2\sum_i\theta_i^2}$, де 
+    $\theta_i$ -- відстань від $\langle\mathbf u,\mathbf w_i\rangle$ до цілого\\
+    $\mathbf u\in\Lc$: усі $\theta_i$ малі $\Rightarrow$ вектор короткий\\
+    $\mathbf u\notin\Lc$: якесь $\theta_i\sim0{,}3$ $\Rightarrow$ "штраф"{} $S\theta_i$, порівнянний з $S$
+  \column{0.48\textwidth}
+    \begin{itemize}
+      \item<2-> \textbf{Чому $d+4$:} $r+4$ випадкові елементи породжують абелеву групу з імовірністю $\ge\frac12$ (Померанс)
+      \item<3-> \textbf{LLL} знаходить короткі вектори з $\Lc$, далі обчислюємо $\NSD(x-1,N)$
+    \end{itemize}
+  \end{columns}
+  \vspace{2mm}
+  \uncover<3->{%
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/postprocessing_pipeline.tikz}
+      \end{minipage}
+    \end{figure}}
+\end{frame}
+
+\begin{frame}{Головна теорема і вибір параметрів}
+  \begin{block}{Теорема 1.1 (Регева)}
+    Якщо для $d=\sqrt n$ існує $\mathbf z\in\Lc\setminus\Lz$ з $\|\mathbf z\|\le T=e^{O(\sqrt n)}$, то нетривіальний 
+    дільник $N$ знаходить класичний поліноміальний алгоритм, який $\sqrt n+4$ рази викликає квантову схему розміру 
+    $O(n^{3/2}\log n)$.~\source{1}
+  \end{block}
+  \pause
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Звідки параметри:}
+    \begin{itemize}
+      \item LLL дає вектор, довший за найкоротший до $2^{O(d)}$ разів $\Rightarrow$ потрібно $R>2^{\,d+n/d}\,T$
+      \item $d+\frac nd$ мінімальне при $d=\sqrt n$
+      \item $R=e^{C\sqrt n}$, $\log D=O(\sqrt n)$
+    \end{itemize}
+    \pause
+    \column{0.48\textwidth}
+    \textbf{Компроміс} ($0<\varepsilon\le\frac12$):\\[1mm]
+    \small
+    \begin{tabular}{@{}lccc@{}}
+      \toprule
+      $\varepsilon$ & гейти     & запуски   & класично           \\
+      \midrule
+      $\to0$        & $n^{3/2}$ & $n^{1/2}$ & поліном            \\
+      $\frac14$     & $n^{5/4}$ & $n^{3/4}$ & $e^{\Ot(\sqrt n)}$ \\
+      $\frac12$     & $n$       & $n$       & $e^{\Ot(n)}$       \\
+      \bottomrule
+    \end{tabular}\\[1mm]
+    \scriptsize (множники $\mathrm{poly}(\log n)$ у стовпці гейтів не показано)
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Порівняння витрати ресурсів}
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}l>{\centering\arraybackslash}p{3.0cm}>{\centering\arraybackslash}p{3.0cm}>{\centering\arraybackslash}p{3.6cm}@{}}
+    \toprule
+                      & \textbf{Шор}~\source{2} & \textbf{Регев}~\source{1}                             & \textbf{Рагаван–Вайкунтанатан}~\source{5} \\
+    \midrule
+    гейтів на запуск  & $\Ot(n^2)$              & $O(n^{3/2}\log n)$                                    & $O(n^{3/2}\log n)$                        \\
+    кубітів           & $O(n)$\,${}^{*}$        & $O(n^{3/2})$                                          & $O(n\log n)$                              \\
+    запусків          & $O(1)$                  & $\sqrt n+4$                                           & $O(\sqrt n)$                              \\
+    класична частина  & ланцюгові дроби         & LLL                                                   & LLL + відсів зіпсованих запусків          \\
+    зіпсовані запуски & повторити               & усі мають бути правильні                              & допустима стала частка                    \\
+    евристика         & немає                   & потрібна                                              & потрібна                                  \\
+    \bottomrule
+  \end{tabular}\\[2mm]
+  {\scriptsize ${}^{*}$ В оптимізованих реалізаціях Шора~\source{9}. Зі шкільним множенням: Шор $\approx n^3$, 
+  Регев $\approx n^{2.5}$ гейтів~\source{1}. \\
+  Глибина схеми Регева в $\Ot(\sqrt n)$ разів менша, ніж в оригінальному алгоритмі Шора.}
+\end{frame}
+
+\begin{frame}{Стійкість, чутливість і межі застосовності}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/sensitivity_R.tikz}
+      \end{minipage}
+      \caption{Власне моделювання: частка успіхів постобробки, $d=2$, $D=64$, 200 спроб на точку.}
+    \end{figure}
+    \begin{itemize}
+      \item<1-> \textbf{Чутливість до $R$:} чіткий поріг, $R\approx2\|\mathbf u\|$, де $\mathbf u$~-- найкоротший вектор $\Lc\setminus\Lz$
+    \end{itemize}
+    \column{0.46\textwidth}
+    \begin{itemize}
+      \item<1-> \textbf{Шум квантового пристрою:} зіпсовані запуски можна відсіяти~\source{5}
+      \item<2-> \textbf{Евристика:} для варіанту алгоритму доведено~\source{7}
+      \item<3-> \textbf{Сталі множники:} для криптографічних розмірів варіанти Регева поки не вигідніші за Шора~-- більше пам'яті й роботи~\source{8}
+      \item<4-> \textbf{Оптимізації:} глибина схеми множень для 4096 бітів~-- 193 проти 444 у Шора, але пам'яті потрібно більше~\source{11}
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\section[Демо]{Модель у Qiskit}
+
+\begin{frame}[fragile]{Модельний приклад: $N=35$ у Qiskit}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \begin{itemize}
+      \item $d=2$, $b=(2,3)$, $a=(4,9)$
+      \item $q=6\Rightarrow D=64$, \ $R=D/(2\sqrt d)\approx22{,}6$
+      \item кубітів: $2\cdot6+6=\mathbf{18}$
+      \item $\Lc$: базис $(6,0),(1,1)$, \ $\det\Lc=6$
+      \item очікувані піки: $\Ld/\Z^2=\{(\tfrac j6,-\tfrac j6)\}$
+            \pause
+      \item \textbf{спрощення:} $U_f$ складено з керованих множень на $a_i^{2^j}\bmod N$ (матриці-перестановки); це не ефективна арифметика Регева
+    \end{itemize}
+    \column{0.48\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/demo_circuit_n35.tikz}
+      \end{minipage}
+      \caption{Кожен керований блок~-- $q$ гейтів, по одному на біт регістра.}
+      \includegraphics[width=0.75\linewidth]{figures/BuildCircuit.png}
+    \end{figure}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Результати симуляції}
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \begin{figure}[!ht]
+      \centering
+      \begin{minipage}{0.95\linewidth}
+        \centering
+        \input{figures/samples_n35_n91.tikz}
+      \end{minipage}
+      \caption{4000 вимірювань у Qiskit Aer на кожну панель: кола~-- виміряні $\mathbf w$
+        (площа пропорційна частоті), хрестики~-- точки $\Ld/\Z^2$. Власний розрахунок.}
+    \end{figure}
+    \column{0.36\textwidth}
+    \small
+    \begin{itemize}
+      \item скупчень стільки, скільки $\det\Lc$: 6 і 18
+      \item розподіл схеми = точний розрахунок (FFT): $\Delta\le10^{-12}$
+      \item статистична відстань до формули статті $\Delta\approx5\cdot10^{-4}$
+      \item з імовірністю 0,998 точка $\mathbf w$ лежить не далі $\sqrt d/(\sqrt2R)$ від точок $\Ld$
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Постобробка: від 6 вимірювань до $35=5\cdot7$}
+  \begin{columns}[T]
+    \column{0.42\textwidth}
+    \small
+    \begin{tabular}{@{}cc@{}}
+      \toprule
+      $\mathbf k$ & $\mathbf w=\mathbf k/64$ \\
+      \midrule
+      (54, 11)    & (0,844;\ 0,172)          \\
+      (42, 22)    & (0,656;\ 0,344)          \\
+      (63, 63)    & (0,984;\ 0,984)          \\
+      (32, 32)    & (0,500;\ 0,500)          \\
+      (33, 33)    & (0,516;\ 0,516)          \\
+      (43, 21)    & (0,672;\ 0,328)          \\
+      \bottomrule
+    \end{tabular}\\[1mm]
+    \scriptsize $d+4=6$ запусків, кожен дає одне вимірювання
+    \column{0.56\textwidth}
+    \begin{enumerate}
+      \item<2-> решітка $\Lc'$ розмірності $2d+4=8$, $S\approx23$
+      \item<3-> LLL: короткий вектор $\Lc'$, його перші 2 координати~--- $\mathbf u=(-1,-1)\in\Lc$
+      \item<4-> $x=2^{-1}\cdot3^{-1}\equiv6\pmod{35}$, \ $6^2\equiv1$
+      \item<5-> $\NSD(6-1,35)=5$ \ $\Rightarrow$ \ \alert{$35=5\cdot7$}
+    \end{enumerate}
+    \uncover<6->{\small\textbf{Надійність:} успіх 300/300 випадків для $N=35,91,143$ ($d=2$);
+      для $d=3$~-- від 232 до 296 з 300}\\[0.3mm]
+    \uncover<6->{\begin{center}
+        \includegraphics[width=0.75\linewidth]{figures/demo_output_n35.png}
+      \end{center}}
+  \end{columns}
+\end{frame}
+
+\section[Висновки]{Висновки, відкриті проблеми, джерела}
+
+\begin{frame}{Висновки і конструктивна критика}
+  \begin{columns}[T]
+    \column{0.32\textwidth}
+    \begin{block}{Переваги}
+      \small
+      \begin{itemize}
+        \item гейтів в \emph{одній} схемі в $\sqrt n$ разів менше, ніж у Шора
+        \item новий інструмент: QFT + решітки
+        \item компроміс між квантовою і класичною частинами
+      \end{itemize}
+    \end{block}
+    \column{0.32\textwidth}
+    \begin{alertblock}{Недоліки}
+      \small
+      \begin{itemize}
+        \item коректність спирається на евристику
+        \item $O(n^{3/2})$ кубітів
+        \item немає чисельних оцінок і аналізу чутливості
+        \item усі $\sqrt n+4$ запусків мають бути правильними
+      \end{itemize}
+    \end{alertblock}
+    \column{0.32\textwidth}
+    \begin{exampleblock}{Пропозиції}
+      \small
+      \begin{itemize}
+        \item доведення~\source{7}
+        \item піднесення до степеня через числа Фібоначчі~\source{5}
+        \item ресурсні оцінки для RSA-2048~\source{8}, симуляції (як у нашому демо)
+        \item відсів зіпсованих запусків~\source{5}
+      \end{itemize}
+    \end{exampleblock}
+  \end{columns}
+  \vspace{2mm}
+  \pause
+  \centering
+  \fcolorbox{BlueViolet}{Periwinkle!12}{\parbox{0.95\textwidth}{\centering\small
+      \textbf{Висновок:} теоретичний прорив; практична перевага над Шором поки не доведена~\source{8,11}}}
+\end{frame}
+
+\begin{frame}{Відкриті проблеми та майбутні дослідження}
+  \begin{itemize}
+    \item<1-> \textbf{Практична перевага:} чи обжене оптимізований алгоритм Регева найкращі варіанти Шора для 
+      RSA-2048?~\source{8,11}
+    \item<2-> \textbf{Пам'ять і гейти:} чи можна мати водночас $O(n)$ кубітів і $\Ot(n^{3/2})$ гейтів?~\source{5}
+    \item<3-> \textbf{Сталі й постобробка:} на практиці LLL помиляється лише в $\approx1{,}01^d$ разів, тож зі 
+      шкільним множенням схему, можливо, вдасться наблизити до $n^2$ гейтів ціною довшої класичної частини~\source{1}
+    \item<4-> \textbf{Інші групи:} для дискретного логарифма результат уже є~\source{6}; еліптичні криві~-- 
+      відкрите питання
+    \item<5-> \textbf{Експерименти:} від $N=35$ у симуляції до експериментах на реальних пристроях~\source{12}
+    \item<6-> \textbf{Зв'язок із решітками:} класичний прорив у задачах на решітках $\Rightarrow$ квантова 
+      факторизація за $\Ot(n)$ гейтів~\source{1}
+  \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Джерела}
+  \scriptsize
+  \setlength{\parskip}{2pt}
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    [1] O.~Regev. An efficient quantum factoring algorithm. \emph{J.~ACM} 72(1), 2025. \url{https://arxiv.org/abs/2308.06572}\par
+    [2] P.~W.~Shor. Polynomial-time algorithms for prime factorization and discrete logarithms on a quantum computer. \emph{SIAM J. Comput.} 26(5), 1997. \url{https://arxiv.org/abs/quant-ph/9508027}\par
+    [3] R.~L.~Rivest, A.~Shamir, L.~Adleman. A method for obtaining digital signatures and public-key cryptosystems. \emph{Commun. ACM} 21(2), 1978. \url{https://doi.org/10.1145/359340.359342}\par
+    [4] A.~K.~Lenstra, H.~W.~Lenstra Jr., L.~Lov{'a}sz. Factoring polynomials with rational coefficients. \emph{Math. Ann.} 261, 1982. \url{https://doi.org/10.1007/BF01457454}\par
+    [5] S.~Ragavan, V.~Vaikuntanathan. Space-efficient and noise-robust quantum factoring. CRYPTO 2024. \url{https://arxiv.org/abs/2310.00899}\par
+    [6] M.~Ekerå, J.~Gärtner. Extending Regev's factoring algorithm to compute discrete logarithms. PQCrypto 2024. \url{https://arxiv.org/abs/2311.05545}\par
+    \column{0.5\textwidth}
+    [7] C.~Pilatte. Unconditional correctness of recent quantum algorithms for factoring and computing discrete logarithms. \emph{Forum Math. Pi} 14, 2026. \url{https://arxiv.org/abs/2404.16450}\par
+    [8] M.~Ekerå, J.~Gärtner. A high-level comparison of state-of-the-art quantum algorithms for breaking asymmetric cryptography. \emph{IACR CiC} 2(1), 2025. \url{https://arxiv.org/abs/2405.14381}\par
+    [9] C.~Gidney, M.~Ekerå. How to factor 2048 bit RSA integers in 8 hours using 20 million noisy qubits. \emph{Quantum} 5, 2021. \url{https://arxiv.org/abs/1905.09749}\par
+    [10] C.~Gidney. How to factor 2048 bit RSA integers with less than a million noisy qubits. 2025. \url{https://arxiv.org/abs/2505.15917}\par
+    [11] G.~D.~Kahanamoku-Meyer, S.~Ragavan, K.~Van~Kirk. Parallel spooky pebbling makes Regev factoring more practical. EUROCRYPT 2026. \url{https://eprint.iacr.org/2025/1887}\par
+    [12] W.~Yang et al. Space-optimized and experimental implementations of Regev's quantum factoring algorithm. 2025. \url{https://arxiv.org/abs/2511.18198}\par
+  \end{columns}
+  \vspace{2mm}
+  \scriptsize\textbf{Примітка:} у роботі використано перелічені наукові публікації, а також AI Claude та Gemini для 
+    написання коду для симуляції алгоритму, аналізу чутливості, огляду подальших можливих напрямків розвитку; Рисунки й схеми (pgfplots, quantikz).
+\end{frame}
+
+\end{document}
