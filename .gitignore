@@ -314,3 +314,5 @@ TSWLatexianTemp*
 # LaTeX
 *_notes.*
 *_en.pdf
+.venv
+__pycache__
