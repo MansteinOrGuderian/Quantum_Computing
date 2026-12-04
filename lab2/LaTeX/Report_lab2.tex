@@ -1,0 +1,161 @@
+% !TeX program = lualatex
+
+\documentclass{report}
+\input{../../packages.tex}
+
+\addbibresource{references.bib}
+
+\lstset{language=Python, basicstyle=\ttfamily\small, keywordstyle=\bfseries,
+  commentstyle=\color{black!55}, stringstyle=\color{black!75}, frame=single,
+  rulecolor=\color{black!25}, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true, xleftmargin=0.4em, xrightmargin=0.4em,
+  aboveskip=0.7em, belowskip=0.7em}
+
+\setlength{\emergencystretch}{3em}
+\renewcommand{\ket}[1]{\lvert #1\rangle}
+\renewcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\Psucc}{P_{\mathrm{succ}}}
+\newcommand{\MCZ}{\mathrm{MCZ}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\input{task3_values.tex}
+
+\begin{document}
+\input{cover.tex}
+
+\makeatletter
+\renewcommand{\tableofcontents}{
+    \clearpage
+    \thispagestyle{empty}
+    \begin{center}
+            \bfseries\Large\MakeUppercase{Зміст}
+    \end{center}
+
+    \addvspace{42pt}
+    \@starttoc{toc}
+}
+\renewcommand{\@pnumwidth}{2em}
+\renewcommand{\@tocrmarg}{3em}
+\makeatother
+
+\tableofcontents
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\newpage
+
+% Clear the header and footer
+\fancyhead{}
+\fancyfoot{}
+% Set the right side of the footer to be the page number
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{
+    \begin{textblock*}{2cm}(20cm,27.3cm) % bottom right corner of A4
+        \small\thepage
+\end{textblock*}
+}
+\pagestyle{fancy}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Теорема}
+\newtheorem{lemma}{Лема}
+\newtheorem{corollary}{Наслідок}
+
+\theoremstyle{remark}
+\newtheorem*{remark}{Зауваження}
+
+\renewcommand{\chaptername}{Розділ \No}
+\renewcommand*{\proofname}{Доведення:}
+\newcommand{\Mod}[1]{\ (\mathrm{mod}\ #1)}
+
+\NewDocumentCommand{\MakeWaveComment}{m}{
+\ifmmode % if math mode, make indent before bigger
+    \hspace{3pt}
+\fi
+\tikz[baseline={(textnode.base)}]{
+    \draw[decorate, decoration={snake, segment length=0.35cm, amplitude=1.5pt}] % Left wave line
+    (0,0) -- ++(0,1.5);
+
+    \node[anchor=base west, inner sep = 0.5pt] (textnode) at (0.15,0.75) {#1}; % Text node
+
+    \draw[decorate, decoration={snake, segment length=0.35cm, amplitude=1.5pt}] % Right wave line
+    ([xshift=0.2cm, yshift=-0.75cm]textnode.east) -- ++(0,1.5);
+}
+\ifmmode % if math mode, make indent after bigger
+    \hspace{3pt}
+\fi
+}
+
+\NewDocumentCommand{\inbuildRef}{mm}{
+    \hyperref[{#1}]{#2}
+}
+
+\newcommand{\RNum}[1]{\uppercase\expandafter{\romannumeral #1\relax}} % exp: \RNum{7} -> VII
+
+\renewcommand*{\mkbibacro}[1]{#1}
+\DeclareFieldFormat{url}{\href{#1}{\mkbibacro{(URL)}}} % compact url-s in references output
+
+\input{source_lab.tex}
+
+\input{additional_task.tex}
+
+\textbf{Чисельна перевірка.} Рекурентне співвідношення ($*$) разом з лемою~\ref{lem:avg} дає точне значення 
+математичного сподівання $\mathbb E[T]$. Табл.~\ref{tab:consts} порівнює доведені сталі з найбільшим точним 
+відношенням $\mathbb E[T]/m_{0}$ на сітці $N = 2^{n}$, $4 \leq n \le 40$, $M \leq \frac{3}{4} N$, та з результатом 
+моделювання (розділ~\ref{sec:modeling-BBHT}) для $n=14$, $M=1$ ($m_{0}\approx64$).
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Доведені сталі та точні значення $\mathbb E[T]/m_{0}$}
+    \label{tab:consts}
+    \input{tab_consts.tex}
+\end{table}
+\FloatBarrier
+
+\chapter{Висновки}
+\begin{enumerate}
+    \item Реалізовано універсальний генератор ітерації $G = D \cdot O_{f}$ і власний компілятор предикатів, 
+        заданих кон'юнкцією літералів, XOR і OR літералів, в оборотні оракули зі зворотним обчисленням проміжних 
+        значень (у допоміжних кубітах або на місці). Точні ймовірності для оракулів $f_{1}$, $f_{2}$ і прямого 
+        оракула для $n = 3$ збігаються з $\sin^{2}((2k+1)\theta)$ до похибки округлення.
+    \item Для $n = 3$ прослідковано чотири проміжні стани: оракул змінює знак позначеної амплітуди (ймовірності 
+        незмінні, середнє зменшується з $0,354$ до $0,265$), дифузія відбиває амплітуди відносно незмінного середнього 
+        і підсилює ціль до $0,884$; після $R = 2$ ітерацій $P = 0,9453$ (частота складає $0,9431$).
+    \item Для $f_{1}$ з варіанта~3 знайдено $x^{*} = 0110$; максимум $\Psucc(3) = 0,9613$ (частота $0,9603$) 
+        досягається при $R=3$, після чого ймовірність падає до $0,13$ при $k = 5$.
+    \item Для $f_{2}$ ($M = 2$) фіксоване $R = 3$ дає лише $\Psucc = 0,330$ замість $0,945$ при $R = 2$ (ефект 
+        надмiрної кiлькостi iтерацiй). Алгоритм BBHT з виключенням знайдених розв'язків без знання $M$ знайшов 
+        \textit{обидва розв'язки} $\{0110,\ 1001\}$ (в одному запуску: 48 ітерацій Гровера, 39 раундів) з 
+        імовірністю пропуску не більше $10^{-3}$; середня вартість одного пошуку зростає як $\sqrt{N/M}$ і 
+        збігається з точним очікуванням.
+    \item Декомпозиція $\MCZ$ без допоміжних кубітів має квадратичну кількість і глибину CX (1560 CX при $n = 10$ 
+        для власної рекурсії Barenco et al., проти 444 у Qiskit), а V-ланцюжок з вентилями Тоффолі з відносною 
+        фазою - лінійну ($6n - 12$, тобто 48 CX при $n = 10$). На симуляторі вектора стану додаткові кубіти 
+        дорожчі за додаткові вентилі, бо кожен кубіт подвоює пам'ять і час; Є ґрунтовна підозра, що на реальному 
+        процесорі вирішальними є кількість двокубітних вентилів і глибина, які визначають накопичення помилок 
+        (експериментально в роботі це не перевіряли).
+    \item Час симуляції повного пошуку зростає як $2^{\TtSlope n}$ (апроксимація за $n = \TtFitFrom, \ldots, \TtFitTo$; 
+        теорія $2^{1{,}5n}$ з поліноміальним множником); для $n \geq 18$ він пропорційний добутку кількості 
+        вентилів на розмір вектора стану з точністю до кількох відсотків ($\approx 0{,}3$~нс на вентиль і амплітуду), 
+        тож кожен додатковий біт подовжує симуляцію приблизно втричі. На комп'ютері (\TtMachine) повний пошук за 15~хв 
+        вдалося дійти до $n_{\max} = \TtNmax$ ($N_{\max} = \TtNmaxN$, \TtTimeNmax~с). Межу класичної симуляції визначає 
+        час, а не пам'ять; при цьому для $n_{\max}$ пам'ять більше займає явно записана схема, ніж вектор стану.
+    \item Строго доведено оцінку $O(\sqrt{N/M})$ середньої кількості запитів у BBHT для $1 \leq M \leq \frac{3}{4} N$: 
+        для $1 < \lambda < 4/3$ зі сталою $C_{1} (\lambda)$ (9 при $\lambda = 6/5$) і, за уточненою оцінкою 
+        ймовірності успіху, для всього інтервалу $1 < \lambda \leq 4/3$ з методички ($C_{2} = 13$ при $\lambda = 4/3$); 
+        випадок $M > \frac{3}{4} N$ зводиться до класичної вибірки. Пояснено, чому оригінальне доведення працює лише 
+        при $\lambda < 4/3$.
+\end{enumerate}
+
+\section*{Використання ШІ}
+Ми з Богданом використовували Gemini (Google), Claude (Anthropic) для коригування коду (програміська частина більше на ньому), а 
+також я виокристовував для формулювання кістяка висновків (хоча в результаті вони вийшли перефразовані все одно), 
+а також для побудови малюнків, графіків, щоб пришвидшити роботу.
+
+\newpage
+\selectlanguage{english}
+\printbibliography[heading=bibintoc, title={Список використаних джерел}]
+
+\end{document}
