@@ -1,0 +1,28 @@
+% !TEX root = Report_lab2.tex
+
+\begin{tabular}{rlrrrrrr}
+    \toprule
+    $n$ & Реалізація MCZ                & \multicolumn{2}{c}{Кубіти} & CX    & Глибина & Глибина & Час, с             \\
+        &                               & $D$                        & пошук & ($D$)   & ($D$)   & CX ($D$) & (пошук) \\
+    \midrule
+    4   & Barenco (власна)              & 4                          & 5     & 24      & 52      & 22       & 0{,}022 \\
+        & V-ланцюжок RCCX (власна)      & 5                          & 7     & 12      & 32      & 12       & 0{,}018 \\
+        & Qiskit \texttt{noaux\_v24}    & 4                          & 5     & 14      & 31      & 14       & 0{,}016 \\
+        & Qiskit \texttt{n\_clean\_m15} & 5                          & 6     & 12      & 30      & 11       & 0{,}016 \\
+    \addlinespace
+    6   & Barenco (власна)              & 6                          & 7     & 200     & 376     & 171      & 0{,}149 \\
+        & V-ланцюжок RCCX (власна)      & 9                          & 11    & 24      & 64      & 24       & 0{,}038 \\
+        & Qiskit \texttt{noaux\_v24}    & 6                          & 7     & 84      & 166     & 70       & 0{,}070 \\
+        & Qiskit \texttt{n\_clean\_m15} & 8                          & 9     & 24      & 58      & 21       & 0{,}036 \\
+    \addlinespace
+    8   & Barenco (власна)              & 8                          & 9     & 688     & 1280    & 595      & 0{,}880 \\
+        & V-ланцюжок RCCX (власна)      & 13                         & 15    & 36      & 96      & 36       & 0{,}188 \\
+        & Qiskit \texttt{noaux\_v24}    & 8                          & 9     & 220     & 420     & 174      & 0{,}289 \\
+        & Qiskit \texttt{n\_clean\_m15} & 11                         & 12    & 36      & 86      & 31       & 0{,}089 \\
+    \addlinespace
+    10  & Barenco (власна)              & 10                         & 11    & 1560    & 2835    & 1299     & 4{,}606 \\
+        & V-ланцюжок RCCX (власна)      & 17                         & 19    & 48      & 128     & 48       & 3{,}437 \\
+        & Qiskit \texttt{noaux\_v24}    & 10                         & 11    & 444     & 921     & 368      & 1{,}400 \\
+        & Qiskit \texttt{n\_clean\_m15} & 14                         & 15    & 48      & 114     & 41       & 0{,}542 \\
+    \bottomrule
+\end{tabular}
