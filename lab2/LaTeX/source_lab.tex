@@ -22,7 +22,7 @@ $x_{1}x_{2}\ldots x_n$.
 \textbf{Що ми зробили:} завдання~1 (а-в), завдання~2 (а: пошук BBHT за невідомого $M$ з виключенням знайдених 
 розв'язків; б: порівняння декомпозицій $\MCZ$), завдання~3 (масштабування на симуляторі), завдання~4 (власне звіт) 
 і я особисто ще спробував зробити бонусне завдання (а), щодо строгого доведення оцінки $O(\sqrt{N/M})$ середньої 
-кількості запитів до оракула в алгоритмі BBHT (розділ~\ref{ch:bonus}).
+кількості запитів до оракула в алгоритмі BBHT(розділ~\ref{ch:bonus}).
 
 \chapter{Теоретичні відомості}
 
@@ -177,3 +177,148 @@ $2k - 3$ вентилів Тоффолі, кількість і глибина $
 ітерацій по $O(n)$ вентилів на $q = n + 1$ кубітах (оракул без допоміжних кубітів), звідки час $O \bigl(n \cdot 2^{n/2} \cdot 2^{n}\bigr)$, 
 тобто $O(2^{1{,}5n})$ з точністю до полінома від $n$~\cite{grover1996}. Якби кожен диз'юнкт займав б окремий допоміжний 
 кубіт, то $q \approx 2n$. Для масштабування далі брали оракул без допоміжних кубітів (розділ~\ref{sec:oracles}).
+
+\chapter{Програмна реалізація}
+
+\section{Інструментарій та особливості Qiskit}
+Ми використовували Python~3.13, Qiskit~2.6.2 та qiskit-aer~0.18.4~\cite{qiskit2024}, NumPy, Matplotlib і psutil. 
+Особливості фреймворку, суттєві для роботи:
+\begin{itemize}
+    \item \textbf{Порядок кубітів.} Qiskit нумерує кубіти у порядку little-endian: кубіт $q_0$ є наймолодшим бітом 
+        і в рядках результатів записується праворуч. Змінну $x_i$ розміщено на кубіті $q_{i-1}$, тому рядок 
+        $x_{1} x_{2} x_{3} = 110$ Qiskit повертає як \code{"011"{}}. Тому усі результати переводяться для виводу 
+        порядок $x_{1} \ldots x_n$ однією функцією \code{to\_x\_order}, без цього був би знайдений дзеркальний 
+        рядок до правильного.
+    \item \textbf{Глобальна фаза.} Атрибут \code{QuantumCircuit.global\_phase} дозволяє задати оператор $D$ точно, 
+        а не з точністю до знака.
+    \item \textbf{Симулятори.} \code{Statevector} дає точні амплітуди, але багатокубітні вентилі перетворює на 
+        щільні (dense) матриці -- усі елементи зберігаються підряд, як масив NumPy; для ширших схем використано 
+        \code{AerSimulator} (C++, OpenMP, злиття вентилів) і примітив \code{SamplerV2}. Примітив \code{Sampler} 
+        першої версії з полем \code{quasi\_dists}, використаний у прикладі.
+    \item \textbf{MCX.} \code{AerSimulator} виконує вентиль \code{mcx} напряму, без декомпозиції; при транспіляції 
+        (перетворення абстрактного квантового алгоритму або схеми у послідовність конкретних вентилів) в базис 
+        $\{\mathrm{CX}, R_Z, \sqrt X, X\}$ Qiskit сам обирає метод синтезу з (\code{noaux\_v24}, \code{n\_clean\_m15} 
+        тощо), залежно від доступних допоміжних кубітів.
+    \item \textbf{Знімки стану.} Інструкція Aer \code{save\_probabilities} зберігає розподіл після кожної ітерації 
+        за один запуск симуляції; це використано для знаходження статистики BBHT.
+\end{itemize}
+
+\section{Структура проєкту}
+Код, результати і звіт розміщено в окремих каталогах (табл.~\ref{tab:files}); інструкція із
+запуску наведена у файлі \code{README.md}.
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \caption{Файли проєкту}
+    \label{tab:files}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.43\textwidth}>{\raggedright\arraybackslash}p{0.53\textwidth}@{}}
+        \toprule
+        Файл                                                     & Призначення                                                   \\
+        \midrule
+        \code{code/oracles.py}                                   & модель предиката, генератор оборотних оракулів, їх перевірка  \\
+        \code{code/variant.py}                                   & предикати $f_1$, $f_2$ варіанта 3 та узагальнення $f_1^{(n)}$ \\
+        \code{code/grover.py}                                    & оператор дифузії, генератор ітерації $G$, повна схема, теорія \\
+        \code{code/bbht.py}                                      & BBHT, пошук усіх розв'язків, точне сподівання, верхні межі    \\
+        \code{code/mcx\_decompositions.py}                       & декомпозиції MCX/MCZ (власні та бібліотечні)                  \\
+        \code{code/simulation.py}, \code{plotstyle.py}           & запуск на Aer, шляхи, стиль графіків                          \\
+        \code{code/task1.py}, \code{task2a.py}, \code{task2b.py} & сценарії завдань 1, 2а, 2б                                    \\
+        \code{code/task3\_scaling.py}, \code{task3\_plot.py}     & вимірювання та графіки завдання 3                             \\
+        \code{results/*.csv}                                     & результати (усі числа звіту)                                  \\
+        \code{LaTeX/}                                            & звіт, рисунки, таблиці                                        \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\newpage % FORCED
+\section{Розмежування власного та бібліотечного коду}
+
+Розподіл між власноруч написаним кодом і бібліотечними функціями наступний: Власне (за допомогою ШІ) модель 
+предиката і компілятор формули в оборотну схему (два режими); класична перевірка оракула на всіх входах; 
+оператор $D$ з точною фазою; універсальний генератор $G=D\cdot O_{f}$; оракул прямого кодування для $n=3$; 
+BBHT, виключення знайдених розв'язків, правило зупинки, точне сподівання і верхні межі; декомпозиції Barenco 
+et al. та V-ланцюжок з RCCX; заміна MCX у схемі; сценарії експериментів, вимірювання часу й пам'яті.
+
+Бібліотечний: атрибут \code{QuantumCircuit} і стандартні вентилі (\code{h}, \code{x}, \code{cx}, \code{ccx},
+\code{mcx}, \code{cp}, \code{t}, \code{tdg}); \code{transpile}; \code{Statevector},
+\code{Operator} (лише для перевірок); \code{AerSimulator}, \code{SamplerV2},
+\code{save\_probabilities}; еталонні методи синтезу \code{synth\_mcx\_noaux\_v24},
+\code{synth\_mcx\_n\_clean\_m15}; NumPy, Matplotlib, psutil.
+
+У модулях це також продубльовано в коментарях на початку кожного файлу.
+
+\section{Генератор оборотних оракулів}
+\label{sec:oracles}
+Предикат подано як кон'юнкцію диз'юнктів трьох типів: літерал, XOR літералів, OR літералів. Функція 
+\code{build\_oracle} компілює його у схему $U_f$ у двох режимах.
+
+\textbf{Режим з допоміжними кубітами} (для завдань 1в і 2а): кожней нелітеральний диз'юнкт обчислюється у власний 
+чистий допоміжний кубіт, літерали стають керуваннями (відкритими для $\lnot x_i$), після вентиля MCX блок 
+обчислення виконується у зворотному порядку:
+\begin{lstlisting}
+for c in pred.clauses:
+    if c.kind == "lit":                       # literal -> (open) control
+        lit = c.lits[0]
+        controls.append((xr[lit.var - 1], 0 if lit.neg else 1))
+        continue
+    a = anc[k]; k += 1
+    if c.kind == "xor":                       # a = l1 ^ l2 ^ ...
+        for lit in c.lits:
+            comp.cx(xr[lit.var - 1], a)
+        if sum(lit.neg for lit in c.lits) % 2:
+            comp.x(a)
+    else:                                     # a = OR(l_i) = NOT AND(NOT l_i)
+        ...
+    controls.append((a, 1))
+qc.compose(comp, inplace=True)
+_flip(qc, controls, out[0])                   # MCX on the |-> qubit
+qc.compose(comp.inverse(), inplace=True)      # uncompute ancillas
+\end{lstlisting}
+
+Масштабування у завданнях 2б і 3: XOR-клаузи (диз'юнкти), що утворюють ліс (граф без циклів), обчислюються на 
+місці ланцюжком CX вентилів від листків до кореня: після кроку $x_{i+1} \gets x_{i+1} \oplus x_i$ кубіт містить 
+значення диз'юнкта з точністю до заперечення. Допоміжних кубітів немає, схема займає $n + 1$ кубіт 
+(рис.~\ref{fig:inplace}). Шаблон відкритих керувань визначається \textit{лише} запереченнями в диз'юнктах, а не 
+розв'язком: відповідь у схему не підставляється.
+
+Кожен оракул перевіряється функцією \code{verify\_oracle}. Схема з вентилів X, CX, CCX і MCX переставляє базисні 
+стани, тому її можна точно проімітувати на бітах для всіх $2^n$ входів $x$ і обох значень $y$, перевіривши, що 
+$x$ не змінився, допоміжні кубіти повернулися в $0$, а вихід дорівнює $y \oplus f(x)$. Додатково точність перевірено 
+на векторі стану.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{quantikz}[row sep=0.22cm, column sep=0.32cm]
+    \lstick{$x_{1}$} & & & \ctrl{1} & \octrl{1} & \ctrl{1} & & & \\
+    \lstick{$x_{2}$} & & \ctrl{1} & \targ{} & \ctrl{1} & \targ{} & \ctrl{1} & & \\
+    \lstick{$x_{3}$} & \ctrl{1} & \targ{} & & \octrl{1} & & \targ{} & \ctrl{1} & \\
+    \lstick{$x_{4}$} & \targ{} & & & \ctrl{1} & & & \targ{} & \\
+    \lstick{out} & & & & \targ{} & & & &
+    \end{quantikz}
+    \caption{Оракул $f_1$ у режимі обчислення на місці ($n=4$): після трьох CX кубіти містять
+    $x_{1},\ x_{1}\oplus x_{2},\ x_{2}\oplus x_{3},\ x_{3}\oplus x_{4}$; відкриті керування відповідають
+    $\lnot x_{1}$ і запереченню в диз'юнкті $x_{2}\oplus\lnot x_{3}$.}
+    \label{fig:inplace}
+\end{figure}
+
+\section{Універсальний генератор ітерації Гровера}
+Генератор \code{grover\_iteration} приймає схему будь-якого оракула $U_f$ з трьома регістрами: $x$ ($n$ кубітів), 
+допоміжні (їх може і не бути), вихідний кубіт. Повертає схему однієї ітерації $G$ на тих самих кубітах: 
+$G = D \cdot O_{f}$; \code{grover\_circuit} обчислює $H^{\otimes n} \ket{0^n} \otimes \ket{0\ldots0} \otimes \ket{-}$, 
+застосовує $G^{k}$ і вимірює регістр $x$:
+\begin{lstlisting}
+def diffusion(n, exact_phase=True):
+    qc = QuantumCircuit(QuantumRegister(n, "x"), name="D")
+    qc.h(range(n)); qc.x(range(n))
+    mcz(qc, list(range(n)))                     # H . MCX . H on the last qubit
+    qc.x(range(n)); qc.h(range(n))
+    if exact_phase:
+        qc.global_phase += math.pi              # X^n MCZ X^n = -(2|0><0| - I)
+    return qc
+
+def grover_iteration(oracle):
+    G = QuantumCircuit(*oracle.circuit.qregs, name="G")
+    G.compose(oracle.circuit, inplace=True)                    # O_{f}
+    G.compose(diffusion(oracle.n), qubits=range(oracle.n), inplace=True)  # D
+    return G
+\end{lstlisting}
