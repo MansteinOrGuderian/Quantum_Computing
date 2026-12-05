@@ -75,7 +75,7 @@ def mmd_synthesis(table: np.ndarray, n: int) -> list[tuple[int, int]]:
 
 def mcx_network(gates: list[tuple[int, int]], n: int) -> QuantumCircuit:
     """Controlled version of the synthesised network on [control] + work."""
-    qc = QuantumCircuit(n + 1)
+    qc = QuantumCircuit(n + 1, name="modmul")
     for mask, t in gates:
         controls = [0] + [1 + k for k in range(n) if mask >> k & 1]
         qc.mcx(controls, 1 + t)
