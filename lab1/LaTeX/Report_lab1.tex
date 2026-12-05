@@ -15,6 +15,22 @@
 \setlength{\parskip}{0.25em}
 \setlength{\parindent}{1.25em}
 
+\lstset{language=Python, basicstyle=\ttfamily\small, keywordstyle=\bfseries,
+  commentstyle=\color{black!55}, stringstyle=\color{black!75}, frame=single,
+  rulecolor=\color{black!25}, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, breaklines=true, xleftmargin=0.4em, xrightmargin=0.4em,
+  aboveskip=0.7em, belowskip=0.7em}
+
+\setlength{\emergencystretch}{3em}
+\renewcommand{\ket}[1]{\lvert #1\rangle}
+\renewcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\code}[1]{\texttt{#1}}
+
+% numbers produced by the scripts in ../code
+\input{task1_values.tex}
+\input{task2_values.tex}
+\input{task3_values.tex}
+
 \begin{document}
 \input{cover.tex}
 
