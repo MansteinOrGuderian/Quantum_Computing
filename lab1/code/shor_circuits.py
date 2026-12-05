@@ -18,6 +18,7 @@ from number_theory import num_bits
 from oracles import controlled_multiplier
 from qft import iqft
 from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
+from qiskit.circuit import Gate
 
 STAGES = ("init", "hadamard", "oracle", "iqft", "measure")
 
@@ -28,6 +29,11 @@ def multiplier_constants(N: int, a: int, m: int) -> list[int]:
     for _ in range(m - 1):
         cs.append(cs[-1] * cs[-1] % N)
     return cs
+
+
+def _drawing_box(c: int, n: int) -> Gate:
+    """C-U_c symbol used only by circuit drawings (empty body, never simulated)."""
+    return QuantumCircuit(n, name="U").to_gate(label=f"$\\times{c}$").control(1)
 
 
 def _check_input(N: int, a: int) -> None:
@@ -48,7 +54,8 @@ def order_finding_circuit(
 ) -> QuantumCircuit:
     """Standard 3n-qubit circuit; `upto` stops after one of STAGES (for the state analysis).
 
-    blocks=True keeps the IQFT as one boxed gate (only for drawing).
+    blocks=True draws every multiplier as an opaque controlled box and the
+    IQFT as one gate (only for pictures, the circuit is not simulable).
     """
     _check_input(N, a)
     n = num_bits(N)
@@ -65,7 +72,8 @@ def order_finding_circuit(
     if upto == "hadamard":
         return qc
     for k, c in enumerate(multiplier_constants(N, a, m)):  # State 3: sum_x |x>|a^x mod N>
-        qc.append(controlled_multiplier(N, c, n, oracle), [x[k], *w])
+        gate = _drawing_box(c, n) if blocks else controlled_multiplier(N, c, n, oracle)
+        qc.append(gate, [x[k], *w])
     if upto == "oracle":
         return qc
     inverse = iqft(m, k_max)  # State 4
@@ -86,6 +94,7 @@ def semiclassical_circuit(
     k_max: int | None = None,
     oracle: str = "matrix",
     conditional: bool = True,
+    blocks: bool = False,
 ) -> QuantumCircuit:
     """n + 1 qubits: control qubit "c" + work register "w".
 
@@ -97,7 +106,7 @@ def semiclassical_circuit(
 
     conditional=False replaces every classically controlled phase by an
     unconditional one; that circuit is only used to count resources in the
-    worst case (all bits equal to 1).
+    worst case (all bits equal to 1). blocks=True is for drawings only.
     """
     _check_input(N, a)
     n = num_bits(N)
@@ -114,7 +123,8 @@ def semiclassical_circuit(
         if i > 0:
             qc.reset(ctrl[0])
         qc.h(ctrl[0])
-        qc.append(controlled_multiplier(N, cs[k], n, oracle), [ctrl[0], *w])
+        gate = _drawing_box(cs[k], n) if blocks else controlled_multiplier(N, cs[k], n, oracle)
+        qc.append(gate, [ctrl[0], *w])
         for j in range(i):
             d = i - j
             if k_max is not None and d > k_max:
