@@ -80,3 +80,6 @@ bookmarks = true,
 \usepackage{icomma}
 \usepackage{listings}
 \usepackage{placeins}
+\usepackage{subcaption}
+\newcommand{\ukrletter}[1]{\ifcase\value{#1}\or а\or б\or в\or г\or д\or е\fi}
+\renewcommand{\thesubfigure}{\ukrletter{subfigure}}
