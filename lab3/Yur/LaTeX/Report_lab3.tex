@@ -11,6 +11,22 @@
   showstringspaces=false, breaklines=true, xleftmargin=0.4em, xrightmargin=0.4em,
   aboveskip=0.7em, belowskip=0.7em}
 
+\setlength{\emergencystretch}{3em}
+\renewcommand{\ket}[1]{\lvert #1\rangle}
+\renewcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\Bp}{\mathrm{B}_+}
+\newcommand{\Bx}{\mathrm{B}_\times}
+\newcommand{\QBER}{\mathrm{QBER}}
+\newcommand{\peve}{p_{\mathrm{eve}}}
+\newcommand{\qnoise}{q_{\mathrm{noise}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\tikzset{grp/.style={dashed,rounded corners,inner xsep=1pt},
+  grplab/.style={label position=above,anchor=south,yshift=-1pt}}
+
+\input{task1_values.tex}
+\input{task2_values.tex}
+\input{task3_values.tex}
+
 \begin{document}
 \input{cover.tex}
 
@@ -89,8 +105,13 @@
 
 \input{source_lab.tex}
 
+\section*{Використання ШІ}
+Я використовував DeepSeek для пошуку інформації, Gemini (Google) для коригування коду (програміська частина більше 
+на ньому), а також я виокристовував Сlaude щоб гарно підсумувати (хоча в результаті я ще 100500 раз їх перефразовував 
+все одно), а також для побудови малюнків, графіків, щоб пришвидшити роботу.
+
 \newpage
 \selectlanguage{english}
-\printbibliography[heading=bibintoc, title={Список використаних джерел}]
+\printbibliography[heading=bibintoc, title={Список літературних джерел}]
 
 \end{document}
